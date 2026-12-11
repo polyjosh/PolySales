@@ -25,12 +25,17 @@ export function useDayData(day: BusinessDay): AdminDay | undefined {
         db.dayCloses.get(day),
       ]);
       const ids = orders.map((o) => o.id);
-      const [lines, payments] = await Promise.all([
-        db.lines.where('order_id').anyOf(ids).toArray(),
-        db.payments.where('order_id').anyOf(ids).toArray(),
-      ]);
+      // Dexie rejects `anyOf([])`. A new bar (or a quiet business day) has no
+      // orders yet, which is still a valid Reconcile screen with zero totals.
+      const [lines, payments] = ids.length > 0
+        ? await Promise.all([
+            db.lines.where('order_id').anyOf(ids).toArray(),
+            db.payments.where('order_id').anyOf(ids).toArray(),
+          ])
+        : [[], []];
       if (!bar) return undefined;
-      const kegLines = await db.lines.where('keg_id').anyOf(kegs.map((k) => k.id)).toArray();
+      const kegIds = kegs.map((k) => k.id);
+      const kegLines = kegIds.length > 0 ? await db.lines.where('keg_id').anyOf(kegIds).toArray() : [];
       const kegOrders = await db.orders.bulkGet([...new Set(kegLines.map((l) => l.order_id))]);
       const kegSales = { lines: kegLines, orders: kegOrders.filter((o) => o !== undefined) };
       return { bar, people, devices, products, sizes, kegs, orders, lines, payments, approvals, shifts, dayClose: dayClose ?? null, kegSales };

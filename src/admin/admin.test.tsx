@@ -146,6 +146,15 @@ describe('Approvals', () => {
 });
 
 describe('Reconcile (R-SHIFT-2, R-DAY-3)', () => {
+  it('opens for a quiet day with no orders or kegs', async () => {
+    await Promise.all([db.orders.clear(), db.lines.clear(), db.payments.clear(), db.kegs.clear()]);
+
+    renderAt('/admin/reconcile/2026-11-10');
+
+    expect(await screen.findByRole('heading', { name: 'Reconcile · Tue 10 Nov' })).toBeInTheDocument();
+    expect(screen.getByText('KES 0')).toBeInTheDocument();
+  });
+
   it('shows each shift and a live M-Pesa variance; the day cannot close while a shift is open', async () => {
     renderAt('/admin/reconcile/2026-11-10');
     expect(await screen.findByRole('heading', { name: 'Reconcile · Tue 10 Nov' })).toBeInTheDocument();
