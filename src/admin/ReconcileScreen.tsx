@@ -46,6 +46,12 @@ export function ReconcileScreen({ day }: { day: BusinessDay }) {
   const openShifts = shifts.filter((s) => s.shift.closed_at === null).length;
   const today = businessDayOf(clock, data.bar.day_start);
   const orderOf = (id: string) => data.orders.find((o) => o.id === id);
+  // A carried balance can be negative in older synced shifts. Money is never
+  // rendered with a minus sign: make the shortfall explicit instead.
+  const reconAmount = (amount: number) =>
+    amount < 0 ? t('admin.shortAmount', { amount: formatKES(Math.abs(amount)) }) : formatAmount(amount);
+  const reconKes = (amount: number) =>
+    amount < 0 ? t('admin.shortAmount', { amount: formatKES(Math.abs(amount)) }) : formatKES(amount);
 
   const close = async () => {
     if (till === null) return;
@@ -111,16 +117,16 @@ export function ReconcileScreen({ day }: { day: BusinessDay }) {
                       </div>
                     </th>
                     <td>{formatAmount(r.shift.float_kes)}</td>
-                    <td>{formatAmount(r.cash_sales_kes)}</td>
+                    <td>{reconAmount(r.cash_sales_kes)}</td>
                     <td>
-                      {formatAmount(r.expenses_kes)}
+                      {reconAmount(r.expenses_kes)}
                       <div className="a-sub">
-                        {r.shift.expenses.map((e) => `${e.label} ${formatAmount(e.amount_kes)}${paidFromTill(e) ? ` (${t('expense.fromTill')})` : ''}${e.id && rejected.has(e.id) ? ` (${t('admin.decided.rejected')})` : ''}`).join(' · ')}
+                        {r.shift.expenses.map((e) => `${e.label} ${reconAmount(e.amount_kes)}${paidFromTill(e) ? ` (${t('expense.fromTill')})` : ''}${e.id && rejected.has(e.id) ? ` (${t('admin.decided.rejected')})` : ''}`).join(' · ')}
                         {!r.result && r.shift.expenses.length === 0 && t('admin.recon.soFar')}
                       </div>
                     </td>
-                    <td className="is-strong">{formatAmount(r.expected_kes)}</td>
-                    <td className="is-strong">{r.shift.counted_cash_kes !== null && r.result ? formatAmount(r.shift.counted_cash_kes) : '—'}</td>
+                    <td className="is-strong">{reconAmount(r.expected_kes)}</td>
+                    <td className="is-strong">{r.shift.counted_cash_kes !== null && r.result ? reconAmount(r.shift.counted_cash_kes) : '—'}</td>
                     <td className="is-left">
                       {r.result === null ? (
                         <StatusChip status="pending" className="a-chip-sm">{t('recon.shiftOpen')}</StatusChip>
@@ -153,7 +159,7 @@ export function ReconcileScreen({ day }: { day: BusinessDay }) {
                     <div className="a-close-shift-head">
                       <strong>{name}</strong>
                       <span className="a-muted">
-                        {deviceName(data.devices, r.shift.device_id)} · {hhmm(r.shift.opened_at)} · {t('admin.recon.expectedShort', { amount: formatKES(r.expected_kes) })}
+                        {deviceName(data.devices, r.shift.device_id)} · {hhmm(r.shift.opened_at)} · {t('admin.recon.expectedShort', { amount: reconKes(r.expected_kes) })}
                       </span>
                       {closing?.id !== r.shift.id && (
                         <button type="button" className="a-btn a-btn-sm" onClick={() => setClosing({ id: r.shift.id, counted: '' })}>

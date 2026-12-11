@@ -155,6 +155,15 @@ describe('Reconcile (R-SHIFT-2, R-DAY-3)', () => {
     expect(screen.getByText('KES 0')).toBeInTheDocument();
   });
 
+  it('shows a negative carried cash balance as a shortfall instead of crashing', async () => {
+    await Promise.all([db.payments.clear(), db.shifts.update('s_p_akinyi', { cash_baseline_kes: -100 })]);
+
+    renderAt('/admin/reconcile/2026-11-10');
+
+    expect(await screen.findByRole('heading', { name: 'Reconcile · Tue 10 Nov' })).toBeInTheDocument();
+    expect(screen.getByText('Short KES 100')).toBeInTheDocument();
+  });
+
   it('shows each shift and a live M-Pesa variance; the day cannot close while a shift is open', async () => {
     renderAt('/admin/reconcile/2026-11-10');
     expect(await screen.findByRole('heading', { name: 'Reconcile · Tue 10 Nov' })).toBeInTheDocument();
